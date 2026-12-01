@@ -210,6 +210,21 @@ document.addEventListener('DOMContentLoaded', () => {
     initGeoLocation();
     aktualisiereGlobaleNotfallLeisten();
 
+    // Deep-Links (z. B. per QR-Code im Buch auf #screen-pravention für den
+    // Zuhause-Check): Falls die Seite mit einem Hash aufgerufen wird, der zu
+    // einem echten Screen gehört, diesen direkt zeigen statt wie bisher
+    // immer auf der Kategorie-Auswahl zu landen. isPopStateNavigation wird
+    // kurz auf true gesetzt, damit showScreen() hier keinen zusätzlichen
+    // Verlaufseintrag anlegt - der folgt gleich per replaceState unten.
+    const deepLinkZielId = ermittleDeepLinkScreen();
+    if (deepLinkZielId) {
+        if (deepLinkZielId.endsWith('_erw') || deepLinkZielId === 'screen-erwachsene') {
+            currentCategory = 'erwachsene';
+        }
+        isPopStateNavigation = true;
+        showScreen(deepLinkZielId);
+    }
+
     // Ersten Verlaufseintrag setzen, damit gleich beim ersten Zurück-Schritt
     // (Android-Geste bzw. Browser-Zurück-Button) etwas zum Zurückgehen zur
     // Verfügung steht, statt dass die App sofort verlassen wird.
@@ -222,6 +237,37 @@ document.addEventListener('DOMContentLoaded', () => {
     aktualisiereHeaderHoehe();
     window.addEventListener('resize', aktualisiereHeaderHoehe);
     window.addEventListener('orientationchange', aktualisiereHeaderHoehe);
+});
+
+// Liefert die Ziel-Screen-ID aus dem URL-Hash zurück, wenn dieser auf einen
+// tatsächlich existierenden Screen verweist (z. B. "#screen-pravention"),
+// sonst null. Schützt davor, dass ein falscher/veralteter Hash (oder ein
+// Hash, der aus Versehen auf ein anderes Element zeigt) zu einem leeren
+// oder kaputten Bildschirm führt.
+function ermittleDeepLinkScreen() {
+    const hashId = location.hash.replace(/^#/, '');
+    if (!hashId) return null;
+    const ziel = document.getElementById(hashId);
+    if (ziel && ziel.classList.contains('app-screen')) {
+        return hashId;
+    }
+    return null;
+}
+
+// Zusätzliches Sicherheitsnetz: Falls sich NUR der Hash ändert, während die
+// Seite schon offen ist (z. B. jemand bearbeitet die URL in der Adresszeile
+// eines bereits geöffneten Tabs, oder ein Link wird in denselben Tab
+// geladen), feuert der Browser kein DOMContentLoaded, aber ein hashchange -
+// darauf reagieren wir hier genauso, damit Deep-Links immer funktionieren.
+window.addEventListener('hashchange', () => {
+    const zielId = ermittleDeepLinkScreen();
+    if (zielId && zielId !== currentScreenId) {
+        if (zielId.endsWith('_erw') || zielId === 'screen-erwachsene') {
+            currentCategory = 'erwachsene';
+        }
+        isPopStateNavigation = true;
+        showScreen(zielId);
+    }
 });
 
 // Blendet die "Bewerte uns im Play Store"-Karte auf dem Feedback-Screen nur

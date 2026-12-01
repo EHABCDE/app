@@ -1,5 +1,5 @@
-// WICHTIG: Version auf v61 erhöht, um das Update bei allen Nutzern zu erzwingen!
-const CACHE_NAME = 'eh-abc-v61';
+// WICHTIG: Version auf v62 erhöht, um das Update bei allen Nutzern zu erzwingen!
+const CACHE_NAME = 'eh-abc-v62';
 const ASSETS = [
   './',
   './index.html',
